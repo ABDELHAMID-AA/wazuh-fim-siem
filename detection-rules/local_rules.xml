@@ -1,0 +1,139 @@
+<!--
+  Custom Wazuh rules for the wazuh-fim-siem lab. One deployable file.
+
+  Deploy (merge if you already have custom rules):
+    sudo cp detection-rules/local_rules.xml /var/ossec/etc/rules/local_rules.xml
+    sudo /var/ossec/bin/wazuh-analysisd -t        # syntax / dependency check
+    sudo systemctl restart wazuh-manager
+
+  Status of each rule: see docs/detections.md.
+    VALIDATED     fired during a lab attack run (single run)
+    UNTESTED      reconstructed or modified after the lab: test with wazuh-logtest first
+-->
+
+<!-- ===== Windows authentication ===== -->
+<group name="local,windows,authentication,">
+
+  <!-- 100110: failed logon (4625). VALIDATED -->
+  <rule id="100110" level="5">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4625$</field>
+    <description>Windows: Failed logon attempt</description>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <!-- 100200: brute force, 5 failures / 300 s for the same target user. VALIDATED
+       Counts per user, not per source IP, so password spraying is only partly covered. -->
+  <rule id="100200" level="8" frequency="5" timeframe="300">
+    <if_matched_sid>100110</if_matched_sid>
+    <same_field>win.eventdata.targetUserName</same_field>
+    <description>Windows: Brute force attempt detected - $(win.eventdata.targetUserName)</description>
+    <mitre><id>T1110</id></mitre>
+    <group>brute_force,authentication_failed,</group>
+  </rule>
+
+  <!-- 100100: successful logon (4624), informational and high volume. -->
+  <rule id="100100" level="3">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4624$</field>
+    <description>Windows: Successful logon</description>
+  </rule>
+
+</group>
+
+<!-- ===== Windows process creation (Event 4688, needs the audit policy in docs/deployment.md) ===== -->
+<group name="local,windows,process,">
+
+  <!-- 100900: base rule, any process creation. UNTESTED (reconstructed) -->
+  <rule id="100900" level="0">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4688$</field>
+    <description>Windows: Process created (4688)</description>
+  </rule>
+
+  <!-- 120100: PowerShell started. Level 6 on purpose: stays below the Telegram threshold. UNTESTED -->
+  <rule id="120100" level="6">
+    <if_sid>100900</if_sid>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\powershell\.exe$</field>
+    <description>PowerShell execution detected</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- 120101: PowerShell download cradle. UNTESTED -->
+  <rule id="120101" level="12">
+    <if_sid>120100</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)invoke-webrequest|\biwr\b|downloadstring|downloadfile</field>
+    <description>PowerShell download activity detected</description>
+    <mitre><id>T1105</id></mitre>
+  </rule>
+
+  <!-- 120102: PowerShell using curl.exe. UNTESTED -->
+  <rule id="120102" level="12">
+    <if_sid>120100</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)curl(\.exe)?\s</field>
+    <description>PowerShell used curl for a download</description>
+    <mitre><id>T1105</id></mitre>
+  </rule>
+
+  <!-- 120103: executable started from a user-writable directory. UNTESTED (reconstructed;
+       the lab alert for this was a rule of the same intent that is not in this repo). -->
+  <rule id="120103" level="10">
+    <if_sid>100900</if_sid>
+    <field name="win.eventdata.newProcessName" type="pcre2">(?i)\\(Users\\[^\\]+\\(Downloads|AppData\\Local\\Temp|Desktop)|Windows\\Temp)\\[^\\]+\.exe$</field>
+    <description>Windows: Process launched from a suspicious directory</description>
+    <mitre><id>T1204</id></mitre>
+  </rule>
+
+  <!-- 101100: encoded PowerShell. UNTESTED -->
+  <rule id="101100" level="12">
+    <if_sid>100900</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)powershell.*\s(-enc|-encodedcommand|-e)\s+[A-Za-z0-9+/=]{20,}</field>
+    <description>Windows: Encoded PowerShell command detected</description>
+    <mitre><id>T1059.001</id></mitre>
+    <group>powershell,encoded_command,obfuscation,</group>
+  </rule>
+
+</group>
+
+<!-- ===== Active Directory ===== -->
+<group name="local,windows,active_directory,">
+
+  <!-- 110152: user created (4720). VALIDATED -->
+  <rule id="110152" level="10">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4720$</field>
+    <description>AD: User account created</description>
+    <mitre><id>T1136.002</id></mitre>
+  </rule>
+
+  <!-- 102020: member added to a security group (4728 / 4732 / 4756). VALIDATED
+       Matches ANY security group, not only privileged ones. Filter on the group name
+       (win.eventdata.targetUserName) for production-like use. -->
+  <rule id="102020" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4728$|^4732$|^4756$</field>
+    <description>AD: Member added to a security group</description>
+    <mitre><id>T1098</id></mitre>
+  </rule>
+
+</group>
+
+<!-- ===== FIM correlation ===== -->
+<group name="local,syscheck,ransomware,">
+
+  <!-- 120104: every FIM event (note: overrides the stock level of syscheck alerts). -->
+  <rule id="120104" level="6">
+    <if_group>syscheck</if_group>
+    <description>FIM file modification detected</description>
+  </rule>
+
+  <!-- 120105: 30 FIM events in 60 s on the SAME agent. VALIDATED (original had no same_agent).
+       Legitimate bulk changes (updates, backups) can also trigger it: tune per environment. -->
+  <rule id="120105" level="14" frequency="30" timeframe="60">
+    <if_matched_sid>120104</if_matched_sid>
+    <same_agent />
+    <description>Possible ransomware activity - multiple file modifications in a short time</description>
+    <mitre><id>T1486</id></mitre>
+  </rule>
+
+</group>

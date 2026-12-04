@@ -1,0 +1,31 @@
+# Secrets and local configuration
+.env
+*.env
+!*.env.example
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+
+# Never commit the original report, raw exports or captures
+*.pdf
+*.docx
+*.pcap
+*.pcapng
+*.evtx
+*.log
+raw-logs/
+exports/
+
+# Real (unsanitized) screenshots - sanitize first, then move to screenshots/
+screenshots/_unsanitized/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
+*.pyc

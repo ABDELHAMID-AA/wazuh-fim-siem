@@ -1,16 +1,7 @@
 #!/usr/bin/env python3
 """
-Wazuh -> Telegram alert forwarder.
-
-Origin: [Documented] This is a transcription of the script shown in the project
-documentation, which was itself adapted from a community example. Differences
-from that version (all intentional):
-  * The bot token and chat ID are read from environment variables instead of
-    being hard-coded.
-  * The minimum alert level is configurable (default 8, same as the project).
-  * Decorative emoji in the message were omitted (they could not be read
-    reliably from the source figure).
-  * Errors go to stderr so they land in Wazuh's integrations.log.
+Wazuh -> Telegram alert forwarder (adapted from a community example).
+Token and chat ID come from environment variables, never from the code.
 
 Wazuh calls integrations as:  <script> <alert_file> <api_key> <hook_url>
 Only <alert_file> (argv[1]) is used here.
@@ -58,7 +49,10 @@ def main():
 
         timestamp = alert.get("timestamp", "Unknown")
         location = alert.get("location", "Unknown")
-        srcip = alert.get("data", {}).get("srcip", "N/A")
+        data = alert.get("data", {})
+        srcip = (data.get("srcip")
+                 or data.get("win", {}).get("eventdata", {}).get("ipAddress")
+                 or "N/A")
 
         message = (
             "WAZUH HIGH ALERT\n"

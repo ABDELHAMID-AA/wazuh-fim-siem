@@ -1,0 +1,15 @@
+# secrets
+*.env
+!telegram.env.example
+*.key
+*.pem
+
+# unredacted evidence
+screenshots/_unsanitized/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/

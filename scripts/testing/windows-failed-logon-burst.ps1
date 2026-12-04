@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  [Recommendation] Generate failed network logons (Event 4625) for a test account.
+  Generate failed network logons (Event 4625) for a test account.
 
 .DESCRIPTION
   Uses one fixed wrong password against a dedicated test account. Not a guessing tool.

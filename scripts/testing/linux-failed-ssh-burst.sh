@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# [Recommendation] Generate a handful of failed SSH logins for detection testing.
+# Generate a handful of failed SSH logins for detection testing.
 # One fixed, obviously wrong password is used - this is not a password-guessing tool.
 #
 # Usage: LAB_CONFIRM=yes ./linux-failed-ssh-burst.sh <target-host> [test-user] [count<=12]

@@ -1,0 +1,25 @@
+<!--
+  Wazuh manager: blocks to MERGE into the existing <ossec_config> of /var/ossec/etc/ossec.conf.
+  Do not replace the whole file.
+-->
+<ossec_config>
+
+  <!-- Local logs of the manager host -->
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/auth.log</location>
+  </localfile>
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/syslog</location>
+  </localfile>
+
+  <!-- Telegram alerts for level >= 8. Needs /var/ossec/integrations/custom-telegram
+       (executable by the wazuh user). See integrations/telegram/README.md -->
+  <integration>
+    <name>custom-telegram</name>
+    <level>8</level>
+    <alert_format>json</alert_format>
+  </integration>
+
+</ossec_config>

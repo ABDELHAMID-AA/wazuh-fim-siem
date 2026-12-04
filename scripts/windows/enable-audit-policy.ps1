@@ -3,7 +3,7 @@
   Enable the audit subcategories that generate the events used by the detection rules.
 
 .NOTES
-  Origin: [Recommendation]. The project configured these settings through Group Policy
+  The lab configured these settings through Group Policy
   (see configs/windows/ad-audit-policy.md). This script is a local-machine equivalent for
   quick lab setups; on a domain controller prefer the GPO so settings are not overwritten.
   Subcategory names below are the English ones; adjust for localized Windows.
@@ -19,7 +19,9 @@ $both = @(
   "Sensitive Privilege Use",      # 4673
   "Special Logon",                # 4672
   "File System",                  # 4663 (also needs SACLs on the objects to audit)
-  "Directory Service Access"      # 4662
+  "Directory Service Access",     # 4662
+  "Credential Validation",        # 4776 (NTLM)
+  "Kerberos Authentication Service" # 4768 / 4771
 )
 foreach ($sub in $both) {
   auditpol /set /subcategory:"$sub" /success:enable /failure:enable | Out-Null

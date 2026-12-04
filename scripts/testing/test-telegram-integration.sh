@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# [Recommendation] Push the synthetic sample alert through the Telegram script.
+# Push the synthetic sample alert through the Telegram script.
 # Credentials must already be in your environment (never put them on the command line / in git):
 #   export TELEGRAM_BOT_TOKEN=... TELEGRAM_CHAT_ID=...
 set -euo pipefail

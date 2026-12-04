@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  [Recommendation] Create a burst of FIM events in a monitored test folder (benign).
+  Create a burst of FIM events in a monitored test folder (benign).
 
 .DESCRIPTION
   Creates N small dummy files and then appends a line to each, entirely inside a folder you

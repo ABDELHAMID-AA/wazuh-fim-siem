@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# [Recommendation] Create then remove a local test account to trigger "new user added" detection.
-# The original scenario created a secondary account with `sudo useradd <name>`.
+# Create then remove a local test account to trigger "new user added" detection.
 #
 # Usage: LAB_CONFIRM=yes ./linux-create-test-user.sh [username]   (run on the monitored Linux host)
 set -euo pipefail
